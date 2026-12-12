@@ -8,6 +8,7 @@ public class PlayerInputHandler : MonoBehaviour
     public Vector2 LookInput { get; private set; }
     public bool UnlockCursorPressed { get; private set; }
     public bool LockCursorPressed { get; private set; }
+    public bool InteractPressed { get; private set; }
 
     public void OnMove(InputAction.CallbackContext callbackContext)
     {
@@ -33,6 +34,12 @@ public class PlayerInputHandler : MonoBehaviour
             LockCursorPressed = true;
     }
 
+    public void OnInteract(InputAction.CallbackContext callbackContext)
+    {
+        if (isActiveAndEnabled && callbackContext.performed)
+            InteractPressed = true;
+    }
+
     private void LateUpdate()
     {
         ResetFrameInput();
@@ -49,5 +56,6 @@ public class PlayerInputHandler : MonoBehaviour
         LookInput = Vector2.zero;
         UnlockCursorPressed = false;
         LockCursorPressed = false;
+        InteractPressed = false;
     }
 }
