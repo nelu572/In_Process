@@ -9,6 +9,9 @@ public class PlayerInputHandler : MonoBehaviour
     public bool UnlockCursorPressed { get; private set; }
     public bool LockCursorPressed { get; private set; }
     public bool InteractPressed { get; private set; }
+    public bool PickUpPressed { get; private set; }
+    public bool PutDownPressed { get; private set; }
+    public bool DropAllModifierHeld => isActiveAndEnabled && Keyboard.current?.shiftKey.isPressed == true;
 
     public void OnMove(InputAction.CallbackContext callbackContext)
     {
@@ -36,8 +39,21 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnInteract(InputAction.CallbackContext callbackContext)
     {
-        if (isActiveAndEnabled && callbackContext.performed)
+        if (isActiveAndEnabled && callbackContext.performed && Cursor.lockState == CursorLockMode.Locked)
             InteractPressed = true;
+    }
+
+    public void OnPickUp(InputAction.CallbackContext callbackContext)
+    {
+        // 커서 잠금을 되돌리는 첫 클릭에는 집기 입력을 기록하지 않는다.
+        if (isActiveAndEnabled && callbackContext.performed && Cursor.lockState == CursorLockMode.Locked)
+            PickUpPressed = true;
+    }
+
+    public void OnPutDown(InputAction.CallbackContext callbackContext)
+    {
+        if (isActiveAndEnabled && callbackContext.performed && Cursor.lockState == CursorLockMode.Locked)
+            PutDownPressed = true;
     }
 
     private void LateUpdate()
@@ -57,5 +73,7 @@ public class PlayerInputHandler : MonoBehaviour
         UnlockCursorPressed = false;
         LockCursorPressed = false;
         InteractPressed = false;
+        PickUpPressed = false;
+        PutDownPressed = false;
     }
 }
