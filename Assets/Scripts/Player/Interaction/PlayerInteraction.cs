@@ -5,7 +5,7 @@ using UnityEngine;
 /// 시선으로 대상을 찾아 상호작용과 집기 및 놓기 입력을 처리하는 플레이어 컴포넌트다.
 /// </summary>
 [DefaultExecutionOrder(10)] // 시점과 커서 상태가 갱신된 뒤 상호작용을 처리한다.
-[RequireComponent(typeof(PlayerInputHandler))]
+[RequireComponent(typeof(PlayerInputHandler), typeof(PlayerHotbar))]
 public class PlayerInteraction : MonoBehaviour
 {
     private const float MinThrowDistance = 0.75f; // 카메라 앞쪽으로 아이템이 출발할 최소 거리
@@ -15,16 +15,16 @@ public class PlayerInteraction : MonoBehaviour
     [SerializeField] private GameObject interactionPanel;
     [SerializeField] private TMP_Text interactKey;
     [SerializeField] private TMP_Text itemHint;
-    [SerializeField] private Transform holdPoint;
     [SerializeField, Min(0f)] private float throwForwardSpeed = 1.6f;
     [SerializeField, Min(0f)] private float throwUpSpeed = 1.4f;
 
     private PlayerInputHandler playerInputHandler;
-    private Item heldItem;
+    private PlayerHotbar hotbar;
 
     private void Awake()
     {
         playerInputHandler = GetComponent<PlayerInputHandler>();
+        hotbar = GetComponent<PlayerHotbar>();
     }
 
     private void Update()
@@ -36,14 +36,18 @@ public class PlayerInteraction : MonoBehaviour
             return;
         }
 
+        int slotPressed = playerInputHandler.HotbarSlotPressed;
+        if (slotPressed >= 0)
+            hotbar.SelectSlot(slotPressed);
+
         IInteractable target = FindTarget(out WorkbenchInput workbench);
         if (playerInputHandler.InteractPressed || playerInputHandler.PickUpPressed || playerInputHandler.PutDownPressed)
         {
             if (playerInputHandler.InteractPressed && target != null && target is not Item)
                 target.Interact(this);
-            else if (playerInputHandler.PickUpPressed && heldItem == null && target is Item item)
+            else if (playerInputHandler.PickUpPressed && target is Item item)
                 item.Interact(this);
-            else if (playerInputHandler.PutDownPressed && heldItem != null)
+            else if (playerInputHandler.PutDownPressed && hotbar.SelectedItem != null)
                 PutDown(workbench);
 
             target = FindTarget(out workbench);
@@ -54,11 +58,8 @@ public class PlayerInteraction : MonoBehaviour
 
     private void UpdateHint(IInteractable target)
     {
-        string keyHint = target != null && target is not Item ? "E" : string.Empty;
-        if (target is Item && heldItem == null)
-            keyHint = "LMB";
-
-        if (heldItem != null)
+        string keyHint = target is Item ? "LMB" : target != null ? "E" : string.Empty;
+        if (hotbar.SelectedItem != null)
         {
             string putDownKey = playerInputHandler.DropAllModifierHeld ? "Shift + RMB" : "RMB";
             keyHint = keyHint.Length == 0 ? putDownKey : $"{keyHint} / {putDownKey}";
@@ -82,11 +83,7 @@ public class PlayerInteraction : MonoBehaviour
 
     public void PickUp(Item item)
     {
-        if (heldItem != null)
-            return;
-
-        item.AttachTo(holdPoint);
-        heldItem = item;
+        hotbar.AddToSelectedSlot(item);
     }
 
     /// <summary>
@@ -94,7 +91,7 @@ public class PlayerInteraction : MonoBehaviour
     /// </summary>
     private void PutDown(WorkbenchInput workbench)
     {
-        Item held = heldItem;
+        Item held = hotbar.SelectedItem;
         int quantity = playerInputHandler.DropAllModifierHeld ? held.Stack.Quantity : 1;
         Vector3 releasePosition = default;
         if (workbench == null)
@@ -114,12 +111,7 @@ public class PlayerInteraction : MonoBehaviour
                 return;
         }
 
-        Item portion = held;
-        if (quantity < held.Stack.Quantity)
-            portion = held.SplitOff(quantity);
-        else
-            heldItem = null;
-
+        Item portion = hotbar.TakeFromSelectedSlot(quantity);
         if (workbench != null)
             workbench.Place(portion);
         else
