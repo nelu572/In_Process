@@ -58,7 +58,8 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnInteract(InputAction.CallbackContext callbackContext)
     {
-        if (isActiveAndEnabled && callbackContext.performed && Cursor.lockState == CursorLockMode.Locked)
+        // 보관함이 열려 커서가 풀린 상태에서도 같은 키로 닫을 수 있다.
+        if (isActiveAndEnabled && callbackContext.performed)
             InteractPressed = true;
     }
 

@@ -7,7 +7,6 @@ using UnityEngine;
 public sealed class PlayerHotbar : MonoBehaviour
 {
     public const int SlotCount = 9;
-    private const int MaxSlotQuantity = 99;
 
     [SerializeField] private Transform holdPoint;
 
@@ -39,33 +38,31 @@ public sealed class PlayerHotbar : MonoBehaviour
     }
 
     /// <summary>
-    /// 선택한 칸에 담을 수 있는 수량만큼 월드 아이템을 가져온다.
+    /// 월드나 보관함에서 선택한 칸에 담은 수량을 반환한다.
     /// </summary>
-    public void AddToSelectedSlot(Item item)
+    public int AddToSelectedSlot(Item item)
     {
         ItemStack source = item.Stack;
-        Item selectedItem = SelectedItem;
-        ItemStack selectedStack = selectedItem != null ? selectedItem.Stack : default;
-        if (!selectedStack.IsEmpty && selectedStack.Definition != source.Definition)
-            return;
-
-        int quantity = Mathf.Min(source.Quantity, MaxSlotQuantity - selectedStack.Quantity);
+        ItemStack selectedStack = GetSlotStack(SelectedSlotIndex);
+        int quantity = Mathf.Min(source.Quantity, selectedStack.GetSlotSpace(source.Definition));
         if (quantity <= 0)
-            return;
+            return 0;
 
         if (selectedStack.IsEmpty)
         {
             Item pickedUp = quantity == source.Quantity ? item : item.SplitOff(quantity);
+            pickedUp.gameObject.SetActive(true);
             pickedUp.AttachTo(holdPoint);
             slots[SelectedSlotIndex] = pickedUp;
         }
         else
         {
-            selectedItem.SetQuantity(selectedStack.Quantity + quantity);
+            SelectedItem.SetQuantity(selectedStack.Quantity + quantity);
             item.SetQuantity(source.Quantity - quantity);
         }
 
         Changed?.Invoke();
+        return quantity;
     }
 
     /// <summary>
@@ -83,5 +80,15 @@ public sealed class PlayerHotbar : MonoBehaviour
 
         Changed?.Invoke();
         return portion;
+    }
+
+    public void ReduceSelectedQuantity(int quantity)
+    {
+        int remaining = SelectedItem.Stack.Quantity - quantity;
+        SelectedItem.SetQuantity(remaining);
+        if (remaining == 0)
+            slots[SelectedSlotIndex] = null;
+
+        Changed?.Invoke();
     }
 }

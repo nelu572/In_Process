@@ -18,6 +18,7 @@ public class Item : MonoBehaviour, IInteractable
     {
         itemCollider = GetComponent<BoxCollider>();
         itemBody = GetComponent<Rigidbody>();
+        restingParent = transform.parent;
     }
 
     public void Interact(PlayerInteraction player)
@@ -52,7 +53,6 @@ public class Item : MonoBehaviour, IInteractable
     /// </summary>
     public void AttachTo(Transform holdPoint)
     {
-        restingParent = transform.parent;
         itemCollider.enabled = false;
         itemBody.isKinematic = true;
 
