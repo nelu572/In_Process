@@ -13,6 +13,25 @@ public class PlayerInputHandler : MonoBehaviour
     public bool PutDownPressed { get; private set; }
     public bool DropAllModifierHeld => isActiveAndEnabled && Keyboard.current?.shiftKey.isPressed == true;
 
+    public int HotbarSlotPressed
+    {
+        get
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (!isActiveAndEnabled || keyboard == null)
+                return -1;
+
+            for (int slotIndex = 0; slotIndex < PlayerHotbar.SlotCount; slotIndex++)
+            {
+                Key key = Key.Digit1 + slotIndex;
+                if (keyboard[key].wasPressedThisFrame)
+                    return slotIndex;
+            }
+
+            return -1;
+        }
+    }
+
     public void OnMove(InputAction.CallbackContext callbackContext)
     {
         if (isActiveAndEnabled)
@@ -39,7 +58,8 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnInteract(InputAction.CallbackContext callbackContext)
     {
-        if (isActiveAndEnabled && callbackContext.performed && Cursor.lockState == CursorLockMode.Locked)
+        // 보관함이 열려 커서가 풀린 상태에서도 같은 키로 닫을 수 있다.
+        if (isActiveAndEnabled && callbackContext.performed)
             InteractPressed = true;
     }
 

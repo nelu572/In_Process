@@ -12,6 +12,14 @@ public class PlayerMovement : MonoBehaviour
     private float verticalVelocity;
     private float cameraPitch;
 
+    public bool IsMenuOpen { get; private set; }
+
+    public void SetMenuOpen(bool open)
+    {
+        IsMenuOpen = open;
+        SetCursorLocked(!open);
+    }
+
     private void Start()
     {
         characterController = GetComponent<CharacterController>();
@@ -29,6 +37,10 @@ public class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
+        // 메뉴의 좌클릭은 커서 재잠금이나 시점 조작에 사용하지 않는다.
+        if (IsMenuOpen)
+            return;
+
         bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
         if (cursorLocked && playerInputHandler.UnlockCursorPressed)
             SetCursorLocked(false);
